@@ -1,0 +1,35 @@
+import pandas as pd
+import numpy as np
+import re
+
+def normalize_schema(df: pd.DataFrame) -> pd.DataFrame:
+    out = df.copy()
+
+    # 1) numeric-like (age)
+    if "age" in out.columns:
+        out["age"] = pd.to_numeric(out["age"], errors="coerce")
+
+    # 2) currency-like (income)
+    if "income" in out.columns:
+        out["income"] = (
+            out["income"]
+            .astype("string")
+            .str.replace(r"[^0-9.]", "", regex=True)  # remove $, commas, etc.
+            .replace("", np.nan)
+            .astype(float)
+        )
+
+    # 3) datetime-like (signup)
+    if "signup" in out.columns:
+        out["signup"] = pd.to_datetime(out["signup"], errors="coerce", infer_datetime_format=True)
+
+    return out
+
+
+# apply
+clean = normalize_schema(df)
+
+# validation: NaN counts after conversion
+nan_check = clean.isna().sum()
+
+clean, nan_check
